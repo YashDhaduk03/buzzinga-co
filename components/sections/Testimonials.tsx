@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/compat/Image";
 import { useState } from "react";
 import Container from "@/components/ui/Container";
 import { TESTIMONIALS } from "@/constants/site-content";

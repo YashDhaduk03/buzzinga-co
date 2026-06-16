@@ -61,7 +61,13 @@ function initContactSubmit() {
       button.innerHTML = '<svg class="submit-spinner" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="42" stroke-dashoffset="14"/></svg>';
 
       try {
-        const response = await fetch(form.action, {
+        // FormSubmit needs the /ajax/ endpoint for fetch-based submissions;
+        // the regular endpoint omits CORS headers and the request is blocked.
+        const endpoint = form.action.replace(
+          /formsubmit\.co\/(?!ajax\/)/,
+          "formsubmit.co/ajax/",
+        );
+        const response = await fetch(endpoint, {
           method: form.method || "POST",
           body: new FormData(form),
           headers: { Accept: "application/json" },

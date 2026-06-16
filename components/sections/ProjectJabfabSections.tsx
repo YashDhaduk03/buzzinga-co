@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/compat/Image";
 import { ImageBoxSlider } from "@/components/ui/ImageBoxSlider";
 
 const SERVICES = [

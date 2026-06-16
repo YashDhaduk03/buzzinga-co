@@ -313,7 +313,7 @@ export default function CapabilitiesPageSections() {
 
   return (
     <>
-      <style jsx global>{`
+      <style>{`
         @font-face {
           font-family: "Inter Display";
           src: url("/buzzinga-assets/fonts/inter-display-400.woff2") format("woff2");

@@ -1,5 +1,5 @@
-import Link from "next/link";
-import Image from "next/image";
+import Link from "@/components/compat/Link";
+import Image from "@/components/compat/Image";
 import { useEffect, useState } from "react";
 import { NAV_LINKS } from "@/constants/site-content";
 

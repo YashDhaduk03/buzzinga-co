@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/components/compat/Image";
+import Link from "@/components/compat/Link";
 import { useMemo, useState } from "react";
 import { BLOG_FILTERS, type BlogPost } from "@/constants/blog-content";
 import { cn } from "@/lib/utils";

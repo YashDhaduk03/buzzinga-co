@@ -1,25 +1,11 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BlogPageSections from "@/components/sections/BlogPageSections";
-import { readBlogPosts } from "@/lib/blog-store";
-import type { BlogPost } from "@/constants/blog-content";
-import type { GetServerSideProps } from "next";
+import { getBlogPosts } from "@/lib/static-blog-posts";
 
-interface BlogProps {
-  posts: BlogPost[];
-}
+export default function Blog() {
+  const posts = getBlogPosts();
 
-export const getServerSideProps = (async () => {
-  const posts = await readBlogPosts();
-
-  return {
-    props: {
-      posts,
-    },
-  };
-}) satisfies GetServerSideProps<BlogProps>;
-
-export default function Blog({ posts }: BlogProps) {
   return (
     <>
       <Header />

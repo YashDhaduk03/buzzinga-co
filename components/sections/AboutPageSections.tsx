@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/compat/Image";
 
 const WHY_PARAGRAPHS = [
   { text: "We’ve always been fascinated by two things, aesthetics and technology. The way something looks, feels, and works. The balance between logic and emotion, between beauty and engineering. That’s what drew us here.", strong: false },

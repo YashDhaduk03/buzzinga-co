@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/compat/Image";
 
 const PROJECT_DETAIL_IMAGE_PATH = "/buzzinga-assets/images/project-detail";
 const SLIDE_GAP = 10;

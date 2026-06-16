@@ -1,7 +1,7 @@
 import Container from "@/components/ui/Container";
 import { cn } from "@/lib/utils";
 
-const CONTACT_FORM_EMAIL = "yashbuzzinga03@gmail.com";
+const CONTACT_FORM_EMAIL = "writetonikunj98@gmail.com";
 const CONTACT_FORM_ACTION = `https://formsubmit.co/${CONTACT_FORM_EMAIL}`;
 
 interface ContactPageSectionProps {

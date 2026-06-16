@@ -1,10 +1,8 @@
-import Image from "next/image";
-import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { readBlogPosts } from "@/lib/blog-store";
+import Image from "@/components/compat/Image";
+import Link from "@/components/compat/Link";
 import type { BlogPost } from "@/constants/blog-content";
-import type { GetServerSideProps } from "next";
 
 interface BlogPostPageProps {
   post: BlogPost;
@@ -32,34 +30,6 @@ function formatDescriptionHtml(value: string) {
     .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br />")}</p>`)
     .join("");
 }
-
-export const getServerSideProps = (async ({ params }) => {
-  const idParam = params?.id;
-  const id = Array.isArray(idParam) ? idParam[0] : idParam;
-
-  if (!id) {
-    return { notFound: true };
-  }
-
-  const posts = await readBlogPosts();
-  const publishedPosts = posts.filter((currentPost) => currentPost.published);
-  const postIndex = publishedPosts.findIndex((currentPost) => currentPost.id === id);
-  const post = postIndex >= 0 ? publishedPosts[postIndex] : null;
-
-  if (!post) {
-    return { notFound: true };
-  }
-
-  const nextPost =
-    publishedPosts.length > 1 ? publishedPosts[(postIndex + 1) % publishedPosts.length] : null;
-
-  return {
-    props: {
-      post,
-      nextPost,
-    },
-  };
-}) satisfies GetServerSideProps<BlogPostPageProps>;
 
 export default function BlogPostPage({ post, nextPost }: BlogPostPageProps) {
   const descriptionHtml = formatDescriptionHtml(post.description || post.excerpt);
