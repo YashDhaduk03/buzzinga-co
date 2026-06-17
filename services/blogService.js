@@ -1,0 +1,35 @@
+import axios from "./axiosConfig";
+
+export const getAllBlogs = async (page = 1) => {
+    try {
+        const response = await axios.get(`blogs/public/get-blog-list?page=${page}`);
+
+        if (response?.status === 200) {
+            return {
+                data: response?.data?.data,
+                success: true,
+            };
+        }
+
+        return { success: false };
+    } catch (error) {
+        return { success: false };
+    }
+};
+
+export const getBlogDetails = async (id) => {
+    try {
+        const response = await axios.get(`blogs/public/get-blog-one?id=${id}`);
+
+        if (response?.status === 200) {
+            return {
+                data: response?.data,
+                success: true,
+            };
+        }
+
+        return { success: false };
+    } catch (error) {
+        return { success: false };
+    }
+};
