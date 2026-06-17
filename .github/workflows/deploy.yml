@@ -38,7 +38,8 @@ jobs:
           port: ${{ secrets.SSH_PORT || '65002' }}
           # Trailing /* uploads the CONTENTS of dist/, not the folder itself.
           local_path: ./dist/*
-          # Hostinger document root. Change if the domain uses a subfolder
-          # such as /public_html/buzzinga.co/ or /domains/.../public_html/.
-          remote_path: /public_html
+          # Relative to the SSH user's home (/home/uXXXX/), where Hostinger
+          # keeps public_html. Use a subfolder like public_html/buzzinga.co
+          # if this is an add-on/secondary domain.
+          remote_path: public_html
           sftp_only: true
