@@ -28,16 +28,17 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Deploy to Hostinger via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      - name: Deploy to Hostinger via SFTP
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.5
         with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          # Trailing slash matters: uploads the CONTENTS of dist/, not the folder.
-          local-dir: ./dist/
-          # Hostinger document root. Change if your domain uses a subfolder
-          # such as /public_html/yourdomain.com/ or /domains/.../public_html/.
-          server-dir: /public_html/
-          # Keep .htaccess (it starts with a dot) in sync.
-          dangerous-clean-slate: false
+          server: ${{ secrets.SSH_SERVER }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          # Hostinger SSH/SFTP listens on 65002, not the default 22.
+          port: ${{ secrets.SSH_PORT || '65002' }}
+          # Trailing /* uploads the CONTENTS of dist/, not the folder itself.
+          local_path: ./dist/*
+          # Hostinger document root. Change if the domain uses a subfolder
+          # such as /public_html/buzzinga.co/ or /domains/.../public_html/.
+          remote_path: /public_html
+          sftp_only: true
