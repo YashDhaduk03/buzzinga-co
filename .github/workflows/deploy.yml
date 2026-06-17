@@ -31,11 +31,11 @@ jobs:
       - name: Discover remote directory layout (diagnostic)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
-          sshpass -p "${{ secrets.SSH_PASSWORD }}" ssh \
+          printf 'pwd\nls -la\nls -la public_html\nls -la domains\n' | \
+          sshpass -p "${{ secrets.SSH_PASSWORD }}" sftp \
             -o StrictHostKeyChecking=no \
-            -p "${{ secrets.SSH_PORT || '65002' }}" \
-            "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_SERVER }}" \
-            'echo "HOME=$HOME"; echo "PWD=$(pwd)"; echo "--- home ---"; ls -la ~; echo "--- ~/public_html ---"; ls -ld ~/public_html 2>&1; echo "--- ~/domains ---"; ls -la ~/domains 2>/dev/null || echo "(no ~/domains)"'
+            -P "${{ secrets.SSH_PORT || '65002' }}" \
+            "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_SERVER }}"
 
       - name: Deploy to Hostinger via SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.5
