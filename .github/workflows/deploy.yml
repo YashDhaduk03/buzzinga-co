@@ -28,15 +28,6 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Discover remote directory layout (diagnostic)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
-          printf 'pwd\nls -la\nls -la public_html\nls -la domains\n' | \
-          sshpass -p "${{ secrets.SSH_PASSWORD }}" sftp \
-            -o StrictHostKeyChecking=no \
-            -P "${{ secrets.SSH_PORT || '65002' }}" \
-            "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_SERVER }}"
-
       - name: Deploy to Hostinger via SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.5
         with:
@@ -47,8 +38,7 @@ jobs:
           port: ${{ secrets.SSH_PORT || '65002' }}
           # Trailing /* uploads the CONTENTS of dist/, not the folder itself.
           local_path: ./dist/*
-          # Relative to the SSH user's home (/home/uXXXX/), where Hostinger
-          # keeps public_html. Use a subfolder like public_html/buzzinga.co
-          # if this is an add-on/secondary domain.
-          remote_path: public_html
+          # This account hosts multiple sites under ~/domains/<domain>/.
+          # buzzinga.co's document root is its public_html subfolder.
+          remote_path: domains/buzzinga.co/public_html
           sftp_only: true
