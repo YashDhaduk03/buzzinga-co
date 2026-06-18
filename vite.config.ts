@@ -8,6 +8,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // Expose REACT_APP_* vars (in addition to Vite's default VITE_*) to client
+    // code through import.meta.env, so existing REACT_APP_ naming keeps working.
+    envPrefix: ["VITE_", "REACT_APP_"],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "."),

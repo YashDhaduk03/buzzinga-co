@@ -56,6 +56,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Public, non-secret build config — committed so CI builds pick it up.
+!.env.production
 
 # vercel
 .vercel
