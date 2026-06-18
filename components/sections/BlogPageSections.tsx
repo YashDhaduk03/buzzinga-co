@@ -17,6 +17,7 @@ type BlogPagination = {
 export default function BlogPageSections() {
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [allBlogData, setBlogData] = useState<BlogPost[]>([]);
   const [pagination, setPagination] = useState<BlogPagination>({
@@ -26,8 +27,12 @@ export default function BlogPageSections() {
     totalPages: 1,
   });
 
-  const getAllBlogsData = useCallback(async (page: number) => {
-    const response = await getAllBlogs(page);
+  const getAllBlogsData = useCallback(async (page: number, search: string, shouldApply: () => boolean = () => true) => {
+    const response = await getAllBlogs(page, search);
+
+    if (!shouldApply()) {
+      return;
+    }
 
     if (!response?.success) {
       setBlogData([]);
@@ -58,8 +63,24 @@ export default function BlogPageSections() {
   }, []);
 
   useEffect(() => {
-    getAllBlogsData(currentPage);
-  }, [currentPage, getAllBlogsData]);
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery.trim());
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [searchQuery]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getAllBlogsData(currentPage, debouncedSearchQuery, () => !cancelled);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPage, debouncedSearchQuery, getAllBlogsData]);
 
   const filters = useMemo(
     () =>
@@ -80,22 +101,15 @@ export default function BlogPageSections() {
   const filteredPosts = useMemo(
     () =>
       allBlogData.filter((post) => {
-        const normalizedSearch = searchQuery.trim().toLowerCase();
         const categories = post.category
           .split(",")
           .map((category) => category.trim())
           .filter(Boolean);
         const matchesFilter = activeFilter === "All" || categories.includes(activeFilter);
-        const matchesSearch =
-          normalizedSearch.length === 0 ||
-          [post.title, post.excerpt, post.category, post.date]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedSearch);
 
-        return post && matchesFilter && matchesSearch;
+        return post && matchesFilter;
       }),
-    [activeFilter, allBlogData, searchQuery]
+    [activeFilter, allBlogData]
   );
 
   const totalPages = Math.max(1, pagination.totalPages);

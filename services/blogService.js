@@ -1,8 +1,14 @@
 import axios from "./axiosConfig";
 
-export const getAllBlogs = async (page = 1) => {
+export const getAllBlogs = async (page = 1, search = '') => {
     try {
-        const response = await axios.get(`blogs/public/get-blog-list?page=${page}`);
+        const trimmedSearch = search.trim();
+        const response = await axios.get("blogs/public/get-blog-list", {
+            params: {
+                page,
+                ...(trimmedSearch ? { search: trimmedSearch } : {}),
+            },
+        });
 
         if (response?.status === 200) {
             return {
