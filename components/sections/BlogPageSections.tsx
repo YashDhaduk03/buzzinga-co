@@ -6,6 +6,7 @@ import { getAllBlogs } from "@/services/blogService";
 import { formateDate } from "@/utils/formateDate";
 
 const POSTS_PER_PAGE = 6;
+const ALL_FILTER = "All";
 
 type BlogPagination = {
   total: number;
@@ -14,8 +15,15 @@ type BlogPagination = {
   totalPages: number;
 };
 
+function getPostCategories(post: Pick<BlogPost, "category">) {
+  return String(post.category ?? "")
+    .split(",")
+    .map((category) => category.trim())
+    .filter(Boolean);
+}
+
 export default function BlogPageSections() {
-  const [activeFilter, setActiveFilter] = useState("All");
+  const [activeFilter, setActiveFilter] = useState(ALL_FILTER);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -27,40 +35,44 @@ export default function BlogPageSections() {
     totalPages: 1,
   });
 
-  const getAllBlogsData = useCallback(async (page: number, search: string, shouldApply: () => boolean = () => true) => {
-    const response = await getAllBlogs(page, search);
+  const getAllBlogsData = useCallback(
+    async (page: number, search: string, category: string, shouldApply: () => boolean = () => true) => {
+      const response = await getAllBlogs(page, search, category);
 
-    if (!shouldApply()) {
-      return;
-    }
+      if (!shouldApply()) {
+        return;
+      }
 
-    if (!response?.success) {
-      setBlogData([]);
-      setPagination((previousPagination) => ({
-        ...previousPagination,
-        page,
-        total: 0,
-        totalPages: 1,
+      if (!response?.success) {
+        setBlogData([]);
+        setPagination((previousPagination) => ({
+          ...previousPagination,
+          page,
+          total: 0,
+          totalPages: 1,
+        }));
+        return;
+      }
+      const data = response?.data?.posts?.map((post: BlogPost & { published_date: string }) => ({
+        ...post,
+        category: String(post.category ?? "").trim(),
+        date: formateDate(post.published_date),
       }));
-      return;
-    }
-    const data = response?.data?.posts?.map((post: BlogPost & { published_date: string }) => ({
-      ...post,
-      date: formateDate(post.published_date),
-    }));
-    setBlogData(data ?? []);
+      setBlogData(data ?? []);
 
-    if (response?.data?.pagination) {
-      setPagination(response.data.pagination);
-    } else {
-      setPagination({
-        total: data?.length ?? 0,
-        page,
-        limit: POSTS_PER_PAGE,
-        totalPages: 1,
-      });
-    }
-  }, []);
+      if (response?.data?.pagination) {
+        setPagination(response.data.pagination);
+      } else {
+        setPagination({
+          total: data?.length ?? 0,
+          page,
+          limit: POSTS_PER_PAGE,
+          totalPages: 1,
+        });
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -75,24 +87,24 @@ export default function BlogPageSections() {
   useEffect(() => {
     let cancelled = false;
 
-    getAllBlogsData(currentPage, debouncedSearchQuery, () => !cancelled);
+    getAllBlogsData(
+      currentPage,
+      debouncedSearchQuery,
+      activeFilter === ALL_FILTER ? "" : activeFilter,
+      () => !cancelled
+    );
 
     return () => {
       cancelled = true;
     };
-  }, [currentPage, debouncedSearchQuery, getAllBlogsData]);
+  }, [activeFilter, currentPage, debouncedSearchQuery, getAllBlogsData]);
 
   const filters = useMemo(
     () =>
       Array.from(
         new Set([
           ...BLOG_FILTERS,
-          ...allBlogData.flatMap((post) =>
-            post.category
-              .split(",")
-              .map((category) => category.trim())
-              .filter(Boolean)
-          ),
+          ...allBlogData.flatMap(getPostCategories),
         ])
       ),
     [allBlogData]
@@ -101,11 +113,8 @@ export default function BlogPageSections() {
   const filteredPosts = useMemo(
     () =>
       allBlogData.filter((post) => {
-        const categories = post.category
-          .split(",")
-          .map((category) => category.trim())
-          .filter(Boolean);
-        const matchesFilter = activeFilter === "All" || categories.includes(activeFilter);
+        const categories = getPostCategories(post);
+        const matchesFilter = activeFilter === ALL_FILTER || categories.includes(activeFilter);
 
         return post && matchesFilter;
       }),
@@ -122,7 +131,7 @@ export default function BlogPageSections() {
       return `No blogs match "${searchQuery.trim()}".`;
     }
 
-    return activeFilter === "All" ? "No blogs are available." : `No blogs are available in ${activeFilter}.`;
+    return activeFilter === ALL_FILTER ? "No blogs are available." : `No blogs are available in ${activeFilter}.`;
   }, [activeFilter, searchQuery]);
 
   const goToPage = (page: number) => {
