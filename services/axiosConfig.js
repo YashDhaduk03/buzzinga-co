@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const baseURL = env.REACT_APP_API_ENDPOINT;
+const baseURL = import.meta.env.REACT_APP_API_ENDPOINT;
 
 const axiosConfig = axios.create({
   baseURL,
