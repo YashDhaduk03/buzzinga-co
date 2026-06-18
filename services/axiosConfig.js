@@ -1,8 +1,6 @@
 import axios from "axios";
 
-const env = import.meta.env || {};
-
-const baseURL = 'https://nlrbv82h-5001.inc1.devtunnels.ms/api/';
+const baseURL = env.REACT_APP_API_ENDPOINT;
 
 const axiosConfig = axios.create({
   baseURL,
