@@ -16,7 +16,6 @@ import ProjectEchoHealthcare from "@/pages/project-echohealthcare";
 import ProjectJabfab from "@/pages/project-jabfab";
 import ProjectPredictr from "@/pages/project-predictr";
 import Projects from "@/pages/projects";
-import { getPublishedBlogPosts } from "@/lib/static-blog-posts";
 
 const routes: Record<string, () => ReactElement> = {
   "/": () => <Home />,
@@ -79,14 +78,8 @@ function App() {
   }, [routeKey]);
 
   if (path.startsWith("/blog/")) {
-    const posts = getPublishedBlogPosts();
     const id = decodeURIComponent(path.replace(/^\/blog\//, ""));
-    const index = posts.findIndex((post) => post.id === id);
-
-    if (index >= 0) {
-      const nextPost = posts.length > 1 ? posts[(index + 1) % posts.length] : null;
-      return <BlogPostPage post={posts[index]} nextPost={nextPost} />;
-    }
+    return <BlogPostPage id={id} />;
   }
 
   const RouteComponent = routes[path] ?? NotFound;
