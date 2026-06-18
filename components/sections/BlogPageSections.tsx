@@ -5,27 +5,61 @@ import { cn } from "@/lib/utils";
 import { getAllBlogs } from "@/services/blogService";
 import { formateDate } from "@/utils/formateDate";
 
+const POSTS_PER_PAGE = 6;
+
+type BlogPagination = {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
 export default function BlogPageSections() {
   const [activeFilter, setActiveFilter] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [allBlogData, setBlogData] = useState<BlogPost[]>([]);
+  const [pagination, setPagination] = useState<BlogPagination>({
+    total: 0,
+    page: 1,
+    limit: POSTS_PER_PAGE,
+    totalPages: 1,
+  });
 
-  const getAllBlogsData = useCallback(async () => {
-    const response = await getAllBlogs();
+  const getAllBlogsData = useCallback(async (page: number) => {
+    const response = await getAllBlogs(page);
 
     if (!response?.success) {
       setBlogData([]);
+      setPagination((previousPagination) => ({
+        ...previousPagination,
+        page,
+        total: 0,
+        totalPages: 1,
+      }));
       return;
     }
     const data = response?.data?.posts?.map((post: BlogPost & { published_date: string }) => ({
       ...post,
       date: formateDate(post.published_date),
     }));
-    setBlogData(data);
+    setBlogData(data ?? []);
+
+    if (response?.data?.pagination) {
+      setPagination(response.data.pagination);
+    } else {
+      setPagination({
+        total: data?.length ?? 0,
+        page,
+        limit: POSTS_PER_PAGE,
+        totalPages: 1,
+      });
+    }
   }, []);
 
   useEffect(() => {
-    getAllBlogsData();
-  }, [getAllBlogsData]);
+    getAllBlogsData(currentPage);
+  }, [currentPage, getAllBlogsData]);
 
   const filters = useMemo(
     () =>
@@ -43,18 +77,53 @@ export default function BlogPageSections() {
     [allBlogData]
   );
 
-  const visiblePosts = useMemo(
+  const filteredPosts = useMemo(
     () =>
       allBlogData.filter((post) => {
+        const normalizedSearch = searchQuery.trim().toLowerCase();
         const categories = post.category
           .split(",")
           .map((category) => category.trim())
           .filter(Boolean);
+        const matchesFilter = activeFilter === "All" || categories.includes(activeFilter);
+        const matchesSearch =
+          normalizedSearch.length === 0 ||
+          [post.title, post.excerpt, post.category, post.date]
+            .join(" ")
+            .toLowerCase()
+            .includes(normalizedSearch);
 
-        return post && (activeFilter === "All" || categories.includes(activeFilter));
+        return post && matchesFilter && matchesSearch;
       }),
-    [activeFilter, allBlogData]
+    [activeFilter, allBlogData, searchQuery]
   );
+
+  const totalPages = Math.max(1, pagination.totalPages);
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const visiblePosts = filteredPosts;
+
+  const emptyMessage = useMemo(() => {
+    if (searchQuery.trim()) {
+      return `No blogs match "${searchQuery.trim()}".`;
+    }
+
+    return activeFilter === "All" ? "No blogs are available." : `No blogs are available in ${activeFilter}.`;
+  }, [activeFilter, searchQuery]);
+
+  const goToPage = (page: number) => {
+    setCurrentPage(Math.min(Math.max(page, 1), totalPages));
+  };
+
+  const updateActiveFilter = (filter: string) => {
+    setActiveFilter(filter);
+    setCurrentPage(1);
+  };
+
+  const updateSearchQuery = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+  };
 
   return (
     <section className="flex w-full flex-col items-center bg-white px-4 pt-[128px] pb-16 min-[810px]:px-0 min-[810px]:pt-[162px] min-[810px]:pb-[100px]">
@@ -69,31 +138,81 @@ export default function BlogPageSections() {
         </div>
 
         <div className="flex w-full flex-col items-center gap-[68px] min-[810px]:gap-[72px]">
-          <div className="flex w-full flex-wrap items-center justify-center gap-2 min-[810px]:flex-nowrap">
-            {filters.map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setActiveFilter(filter)}
-                className={cn(
-                  "h-[35px] rounded-[40px] border border-transparent px-[22px] text-[18px] font-normal leading-[27px] transition-colors",
-                  activeFilter === filter ? "bg-[#262D30] text-white" : "bg-[#F2F4F7] text-[#262D30]"
-                )}
-              >
-                {filter}
-              </button>
-            ))}
+          <div className="flex w-full flex-col items-center gap-4">
+            <label htmlFor="blog-search" className="sr-only">
+              Search blogs
+            </label>
+            <input
+              id="blog-search"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => updateSearchQuery(event.target.value)}
+              placeholder="Search blogs"
+              className="!h-12 w-full max-w-[520px] !rounded-[40px] border border-[#D9D9D9] bg-white !px-5 !py-0 text-[16px] !font-normal !leading-6 text-[#262D30] outline-none transition-colors placeholder:text-[#888] focus:border-[#262D30]"
+            />
+            <div className="flex w-full flex-wrap items-center justify-center gap-2 min-[810px]:flex-nowrap">
+              {filters.map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => updateActiveFilter(filter)}
+                  className={cn(
+                    "h-[35px] rounded-[40px] border border-transparent px-[22px] text-[18px] font-normal leading-[27px] transition-colors",
+                    activeFilter === filter ? "bg-[#262D30] text-white" : "bg-[#F2F4F7] text-[#262D30]"
+                  )}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex w-full flex-col gap-5">
-            {visiblePosts?.length === 0 ? (
+            {filteredPosts.length === 0 ? (
               <p className="m-0 text-center text-[16px] font-normal leading-[25.6px] text-[#242424b3] py-16">
-                {activeFilter === "All" ? "No blogs are available." : `No blogs are available in ${activeFilter}.`}
+                {emptyMessage}
               </p>
             ) : (
               visiblePosts?.map((post) => <BlogBox key={post.id} post={post} />)
             )}
           </div>
+
+          {filteredPosts.length > 0 && pagination.totalPages > 1 ? (
+            <nav className="flex flex-wrap items-center justify-center gap-2" aria-label="Blog pagination">
+              <button
+                type="button"
+                onClick={() => goToPage(safeCurrentPage - 1)}
+                disabled={safeCurrentPage === 1}
+                className="h-[35px] rounded-[40px] border border-[#D9D9D9] px-4 text-[16px] font-normal leading-6 text-[#262D30] transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => goToPage(page)}
+                  aria-current={safeCurrentPage === page ? "page" : undefined}
+                  className={cn(
+                    "h-[35px] min-w-[35px] rounded-full border px-3 text-[16px] font-normal leading-6 transition-colors",
+                    safeCurrentPage === page
+                      ? "border-[#262D30] bg-[#262D30] text-white"
+                      : "border-[#D9D9D9] bg-white text-[#262D30]"
+                  )}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => goToPage(safeCurrentPage + 1)}
+                disabled={safeCurrentPage === totalPages}
+                className="h-[35px] rounded-[40px] border border-[#D9D9D9] px-4 text-[16px] font-normal leading-6 text-[#262D30] transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </nav>
+          ) : null}
         </div>
       </div>
     </section>
