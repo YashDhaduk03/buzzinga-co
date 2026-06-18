@@ -28,6 +28,7 @@ export default function BlogPageSections() {
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [allBlogData, setBlogData] = useState<BlogPost[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [pagination, setPagination] = useState<BlogPagination>({
     total: 0,
     page: 1,
@@ -37,38 +38,45 @@ export default function BlogPageSections() {
 
   const getAllBlogsData = useCallback(
     async (page: number, search: string, category: string, shouldApply: () => boolean = () => true) => {
-      const response = await getAllBlogs(page, search, category);
+      setIsLoading(true);
+      try {
+        const response = await getAllBlogs(page, search, category);
 
-      if (!shouldApply()) {
-        return;
-      }
+        if (!shouldApply()) {
+          return;
+        }
 
-      if (!response?.success) {
-        setBlogData([]);
-        setPagination((previousPagination) => ({
-          ...previousPagination,
-          page,
-          total: 0,
-          totalPages: 1,
+        if (!response?.success) {
+          setBlogData([]);
+          setPagination((previousPagination) => ({
+            ...previousPagination,
+            page,
+            total: 0,
+            totalPages: 1,
+          }));
+          return;
+        }
+        const data = response?.data?.posts?.map((post: BlogPost & { published_date: string }) => ({
+          ...post,
+          category: String(post.category ?? "").trim(),
+          date: formateDate(post.published_date),
         }));
-        return;
-      }
-      const data = response?.data?.posts?.map((post: BlogPost & { published_date: string }) => ({
-        ...post,
-        category: String(post.category ?? "").trim(),
-        date: formateDate(post.published_date),
-      }));
-      setBlogData(data ?? []);
+        setBlogData(data ?? []);
 
-      if (response?.data?.pagination) {
-        setPagination(response.data.pagination);
-      } else {
-        setPagination({
-          total: data?.length ?? 0,
-          page,
-          limit: POSTS_PER_PAGE,
-          totalPages: 1,
-        });
+        if (response?.data?.pagination) {
+          setPagination(response.data.pagination);
+        } else {
+          setPagination({
+            total: data?.length ?? 0,
+            page,
+            limit: POSTS_PER_PAGE,
+            totalPages: 1,
+          });
+        }
+      } finally {
+        if (shouldApply()) {
+          setIsLoading(false);
+        }
       }
     },
     []
@@ -191,7 +199,17 @@ export default function BlogPageSections() {
           </div>
 
           <div className="flex w-full flex-col gap-5">
-            {filteredPosts.length === 0 ? (
+            {isLoading ? (
+              <div
+                className="flex min-h-[320px] w-full items-center justify-center"
+                role="status"
+                aria-live="polite"
+                aria-label="Loading blogs"
+              >
+                <span className="h-10 w-10 animate-spin rounded-full border-2 border-[#D9D9D9] border-t-[#262D30]" />
+                <span className="sr-only">Loading blogs</span>
+              </div>
+            ) : filteredPosts.length === 0 ? (
               <p className="m-0 text-center text-[16px] font-normal leading-[25.6px] text-[#242424b3] py-16">
                 {emptyMessage}
               </p>
@@ -200,7 +218,7 @@ export default function BlogPageSections() {
             )}
           </div>
 
-          {filteredPosts.length > 0 && pagination.totalPages > 1 ? (
+          {!isLoading && filteredPosts.length > 0 && pagination.totalPages > 1 ? (
             <nav className="flex flex-wrap items-center justify-center gap-2" aria-label="Blog pagination">
               <button
                 type="button"

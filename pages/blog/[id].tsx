@@ -137,12 +137,17 @@ export default function BlogPostPage({ id }: BlogPostPageProps) {
     async function loadBlogDetails() {
       setIsLoading(true);
 
-      const response = await getBlogDetails(id);
-      const detailsPost = response?.data?.data?.post;
+      try {
+        const response = await getBlogDetails(id);
+        const detailsPost = response?.data?.data?.post;
 
-      if (!cancelled) {
-        setPost(response?.success && detailsPost ? normalizeBlogDetails(detailsPost) : null);
-        setIsLoading(false);
+        if (!cancelled) {
+          setPost(response?.success && detailsPost ? normalizeBlogDetails(detailsPost) : null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
 
@@ -202,8 +207,14 @@ export default function BlogPostPage({ id }: BlogPostPageProps) {
       <main>
         <article className="flex w-full flex-col items-center bg-white px-4 pt-[120px] pb-16 min-[810px]:pt-[120px] min-[1280px]:px-10 min-[1280px]:pt-[162px] min-[1280px]:pb-[100px]">
           {isLoading ? (
-            <div className="flex min-h-[320px] w-full max-w-[1200px] items-center justify-center text-[16px] font-normal leading-6 text-[#262D30]">
-              Loading...
+            <div
+              className="flex min-h-[320px] w-full max-w-[1200px] items-center justify-center"
+              role="status"
+              aria-live="polite"
+              aria-label="Loading blog post"
+            >
+              <span className="h-10 w-10 animate-spin rounded-full border-2 border-[#D9D9D9] border-t-[#262D30]" />
+              <span className="sr-only">Loading blog post</span>
             </div>
           ) : !post ? (
             <div className="flex min-h-[320px] w-full max-w-[1200px] items-center justify-center text-center text-[16px] font-normal leading-6 text-[#262D30]">
